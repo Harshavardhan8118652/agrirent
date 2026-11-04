@@ -27,7 +27,7 @@ export default function HomeScreen() {
   try {
     console.log('SENDING LOGIN REQUEST');
 
-const response = await fetch('http://10.3.11.46:8000/login', {
+const response = await fetch('http://10.3.13.45:8000/login', {
       
       method: 'POST',
       headers: {

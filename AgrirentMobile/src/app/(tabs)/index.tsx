@@ -27,7 +27,7 @@ export default function HomeScreen() {
     const fetchEquipment = async () => {
       try {
         const response = await fetch(
-          'http://10.3.11.46:8000/equipment'
+          'http://10.3.13.45:8000/equipment'
         );
 
         const data = await response.json();

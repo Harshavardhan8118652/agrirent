@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 # JWT SETTINGS
 SECRET_KEY = "change_this_to_a_long_random_secret_key"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60
+ACCESS_TOKEN_EXPIRE_MINUTES = 1400
 
 
 # Authentication token
@@ -35,8 +35,9 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
             )
 
         return {
-            "user_id": user_id
-        }
+    "user_id": user_id,
+    "role": payload.get("role")
+}
 
     except jwt.ExpiredSignatureError:
         raise HTTPException(
@@ -181,20 +182,20 @@ def get_owner_equipment(owner_id: int):
     cursor = db.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT
-            equipment_id,
-            owner_id,
-            name,
-            category,
-            brand,
-            model,
-            price_per_hour,
-            price_per_day,
-            availability
-        FROM equipment
-       WHERE e.owner_id = %s
-ORDER BY b.booking_id DESC
-    """, (owner_id,))
+    SELECT
+        equipment_id,
+        owner_id,
+        name,
+        category,
+        brand,
+        model,
+        price_per_hour,
+        price_per_day,
+        availability
+    FROM equipment
+    WHERE owner_id = %s
+    ORDER BY equipment_id DESC
+""", (owner_id,))
 
     equipment = cursor.fetchall()
 
@@ -221,7 +222,9 @@ def get_reviews():
 
     return reviews
 @app.get("/notifications")
-def get_notifications():
+def get_notifications(
+    current_user: dict = Depends(get_current_user)
+):
     cursor = db.cursor(dictionary=True)
 
     cursor.execute("""
@@ -233,7 +236,9 @@ def get_notifications():
             is_read,
             created_at
         FROM notifications
-    """)
+        WHERE user_id = %s
+        ORDER BY notification_id DESC
+    """, (current_user["user_id"],))
 
     notifications = cursor.fetchall()
 
@@ -443,8 +448,16 @@ def update_booking_status(booking_id: int, data: BookingStatus):
         "booking_id": booking_id,
         "status": data.status
     }
+
 @app.get("/bookings")
-def get_bookings():
+def get_bookings(current_user: dict = Depends(get_current_user)):
+
+    if current_user.get("role") != "farmer":
+        raise HTTPException(
+            status_code=403,
+            detail="Only farmers can view their bookings"
+        )
+
     db = mysql.connector.connect(
         host="localhost",
         user="root",
@@ -454,24 +467,27 @@ def get_bookings():
 
     cursor = db.cursor(dictionary=True)
 
-    cursor.execute("""
-        SELECT
-            booking_id,
-            farmer_id,
-            equipment_id,
-            start_date,
-            end_date,
-            total_amount,
-            status
-        FROM bookings
-    """)
+    try:
+        cursor.execute("""
+            SELECT
+                booking_id,
+                farmer_id,
+                equipment_id,
+                start_date,
+                end_date,
+                total_amount,
+                status
+            FROM bookings
+            WHERE farmer_id = %s
+        """, (current_user["user_id"],))
 
-    bookings = cursor.fetchall()
+        bookings = cursor.fetchall()
+        return bookings
 
-    cursor.close()
-    db.close()
+    finally:
+        cursor.close()
+        db.close()
 
-    return bookings
 @app.get("/owner-bookings/{owner_id}")
 def get_owner_bookings(owner_id: int):
 
@@ -662,6 +678,7 @@ def delete_equipment(equipment_id: int):
 
     db.commit()
 
+
     cursor.close()
 
     return {
@@ -669,56 +686,72 @@ def delete_equipment(equipment_id: int):
     }
 
 
+
 @app.post("/register")
 def register_user(user: UserRegister):
 
-    db = mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="Harsha@321",
-        database="agrirent"
-    )
+    db = None
+    cursor = None
 
-    cursor = db.cursor()
-
-    password_hash = bcrypt.hashpw(
-        user.password.encode("utf-8"),
-        bcrypt.gensalt()
-    ).decode("utf-8")
-
-    cursor.execute(
-        """
-        INSERT INTO users
-        (name, phone, email, password_hash, role, village, district, state, latitude, longitude)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """,
-        (
-            user.name,
-            user.phone,
-            user.email,
-            password_hash,
-            user.role,
-            user.village,
-            user.district,
-            user.state,
-            user.latitude,
-            user.longitude
+    try:
+        db = mysql.connector.connect(
+            host="localhost",
+            user="root",
+            password="Harsha@321",
+            database="agrirent"
         )
-    )
 
-    db.commit()
+        cursor = db.cursor()
 
-    user_id = cursor.lastrowid
+        password_hash = bcrypt.hashpw(
+            user.password.encode("utf-8"),
+            bcrypt.gensalt()
+        ).decode("utf-8")
 
-    cursor.close()
-    db.close()
+        cursor.execute(
+            """
+            INSERT INTO users
+            (name, phone, email, password_hash, role,
+             village, district, state, latitude, longitude)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                user.name,
+                user.phone,
+                user.email,
+                password_hash,
+                user.role,
+                user.village,
+                user.district,
+                user.state,
+                user.latitude,
+                user.longitude
+            )
+        )
 
-    return {
-        "message": "User registered successfully",
-        "user_id": user_id,
-        "name": user.name,
-        "role": user.role
-    }
+        db.commit()
+
+        user_id = cursor.lastrowid
+
+        return {
+            "message": "User registered successfully",
+            "user_id": user_id,
+            "name": user.name,
+            "role": user.role
+        }
+
+    except Exception:
+        if db is not None:
+            db.rollback()
+        raise
+
+    finally:
+        if cursor is not None:
+            cursor.close()
+
+        if db is not None and db.is_connected():
+            db.close()
+
 
 @app.post("/login")
 def login_user(form_data: OAuth2PasswordRequestForm = Depends()):

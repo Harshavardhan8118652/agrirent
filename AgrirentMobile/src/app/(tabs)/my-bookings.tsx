@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   View,
   Text,
@@ -19,7 +20,7 @@ export default function MyBookingsScreen() {
   ) => {
     try {
       const response = await fetch(
-        `http://10.3.11.46:8000/bookings/${bookingId}`,
+       `http://10.3.13.45:8000/bookings/${bookingId}`,
         {
           method: 'PUT',
           headers: {
@@ -53,17 +54,42 @@ export default function MyBookingsScreen() {
   useCallback(() => {
     const fetchBookings = async () => {
       try {
-        const response = await fetch(
-          'http://10.3.11.46:8000/bookings'
-        );
+        const token = await AsyncStorage.getItem('access_token');
+        console.log('TOKEN CHECK:', token ? 'TOKEN FOUND' : 'TOKEN MISSING');
+        if (token) {
+  const payload = JSON.parse(
+    atob(token.split('.')[1])
+  );
 
-        const data = await response.json();
+  console.log('TOKEN EXPIRY:', new Date(payload.exp * 1000).toString());
+  console.log('CURRENT TIME:', new Date().toString());
+}
 
-        const myBookings = data.filter(
-          (booking: any) => booking.farmer_id === 23
-        );
+if (!token) {
+  console.log('No login token found');
+  return;
+}
 
-        setBookings(myBookings);
+const response = await fetch(
+  'http://10.3.13.45:8000/bookings',
+  {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
+
+if (!response.ok) {
+  const errorText = await response.text();
+
+  console.log('BOOKINGS AUTH ERROR:', response.status, errorText);
+
+  throw new Error(`Bookings request failed: ${response.status}`);
+}
+
+const data = await response.json();
+
+setBookings(data);
       } catch (error) {
         console.log('BOOKINGS ERROR:', error);
       }
@@ -76,7 +102,7 @@ export default function MyBookingsScreen() {
   const fetchEquipment = async () => {
     try {
       const response = await fetch(
-        'http://10.3.11.46:8000/equipment'
+        'http://10.3.13.45:8000/equipment'
       );
 
       const data = await response.json();

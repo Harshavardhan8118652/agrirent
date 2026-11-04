@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-const API_URL = 'http://10.3.11.46:8000';
+const API_URL = 'http://10.3.13.45:8000';
 
 export default function ProfileScreen() {
   const [name, setName] = useState('');
