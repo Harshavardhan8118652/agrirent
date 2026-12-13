@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-const API_URL = 'http://10.3.13.45:8000';
+const API_URL = 'http://10.3.17.120:8000';
 
 type Equipment = {
   equipment_id: number;

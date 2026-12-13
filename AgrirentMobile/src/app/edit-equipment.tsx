@@ -11,7 +11,7 @@ import {
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-const API_URL = 'http://10.3.11.46:8000';
+const API_URL = 'http://10.3.17.120:8000';
 
 export default function EditEquipmentScreen() {
   const router = useRouter();

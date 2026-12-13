@@ -27,7 +27,7 @@ export default function HomeScreen() {
   try {
     console.log('SENDING LOGIN REQUEST');
 
-const response = await fetch('http://10.3.13.45:8000/login', {
+const response = await fetch('http://10.3.17.120:8000/login', {
       
       method: 'POST',
       headers: {
@@ -44,6 +44,8 @@ const response = await fetch('http://10.3.13.45:8000/login', {
     }
     await AsyncStorage.setItem('access_token', data.access_token);
     await AsyncStorage.setItem('login_phone', phone);
+    await AsyncStorage.setItem('user_id', String(data.user_id));
+    await AsyncStorage.setItem('user_role', data.role);
 
     Alert.alert(
   'Login Successful',

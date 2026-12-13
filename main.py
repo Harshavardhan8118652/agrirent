@@ -469,17 +469,18 @@ def get_bookings(current_user: dict = Depends(get_current_user)):
 
     try:
         cursor.execute("""
-            SELECT
-                booking_id,
-                farmer_id,
-                equipment_id,
-                start_date,
-                end_date,
-                total_amount,
-                status
-            FROM bookings
-            WHERE farmer_id = %s
-        """, (current_user["user_id"],))
+    SELECT
+        booking_id,
+        farmer_id,
+        equipment_id,
+        start_date,
+        end_date,
+        total_amount,
+        status
+    FROM bookings
+    WHERE farmer_id = %s
+    ORDER BY booking_id DESC
+""", (current_user["user_id"],))
 
         bookings = cursor.fetchall()
         return bookings
@@ -803,9 +804,11 @@ def login_user(form_data: OAuth2PasswordRequestForm = Depends()):
         )
 
         return {
-            "access_token": access_token,
-            "token_type": "bearer"
-        }
+    "access_token": access_token,
+    "token_type": "bearer",
+    "user_id": existing_user["user_id"],
+    "role": existing_user["role"]
+}
 
     finally:
         cursor.close()
@@ -996,7 +999,15 @@ def notify_nearby_owners(data: NearbyOwnerRequest):
     }
 
 @app.put("/bookings/{booking_id}/accept")
-def accept_booking(booking_id: int):
+def accept_booking(
+    booking_id: int,
+    current_user: dict = Depends(get_current_user)
+):
+    if current_user.get("role") != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Only equipment owners can accept bookings"
+        )
 
     db = mysql.connector.connect(
         host="localhost",
@@ -1009,43 +1020,61 @@ def accept_booking(booking_id: int):
 
     cursor.execute(
         """
-        UPDATE bookings
-        SET status = 'accepted'
-        WHERE booking_id = %s
-        """,
-        (booking_id,)
-    )
-
-    db.commit()
-
-    cursor.execute(
-        """
-        SELECT farmer_id
-        FROM bookings
-        WHERE booking_id = %s
+        SELECT b.farmer_id, e.owner_id
+        FROM bookings b
+        JOIN equipment e ON b.equipment_id = e.equipment_id
+        WHERE b.booking_id = %s
         """,
         (booking_id,)
     )
 
     booking = cursor.fetchone()
 
-    if booking:
-        farmer_id = booking[0]
+    if not booking:
+        cursor.close()
+        db.close()
+        raise HTTPException(status_code=404, detail="Booking not found")
 
-        cursor.execute(
-            """
-            INSERT INTO notifications (user_id, title, message)
-            VALUES (%s, %s, %s)
-            """,
-            (
-                farmer_id,
-                "Booking Accepted",
-                f"Your booking #{booking_id} has been accepted."
-            )
+    farmer_id, owner_id = booking
+
+    if owner_id != current_user.get("user_id"):
+        cursor.close()
+        db.close()
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot manage another owner's booking"
         )
 
-        db.commit()
+    cursor.execute(
+        """
+        UPDATE bookings
+        SET status = 'accepted'
+        WHERE booking_id = %s AND status = 'pending'
+        """,
+        (booking_id,)
+    )
 
+    if cursor.rowcount == 0:
+        cursor.close()
+        db.close()
+        raise HTTPException(
+            status_code=400,
+            detail="This booking is not pending"
+        )
+
+    cursor.execute(
+        """
+        INSERT INTO notifications (user_id, title, message)
+        VALUES (%s, %s, %s)
+        """,
+        (
+            farmer_id,
+            "Booking Accepted",
+            f"Your booking #{booking_id} has been accepted."
+        )
+    )
+
+    db.commit()
     cursor.close()
     db.close()
 

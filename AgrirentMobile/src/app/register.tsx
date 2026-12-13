@@ -79,7 +79,7 @@ const getCurrentLocation = async () => {
 
   try {
     const response = await fetch(
-      'http://10.3.13.45:8000/register',
+      'http://10.3.17.120:8000/register',
       {
         method: 'POST',
         headers: {
@@ -122,7 +122,7 @@ try {
   ) {
     try {
       await fetch(
-        'http://10.3.13.45:8000/notify-nearby-owners',
+        'http://10.3.17.120:8000/notify-nearby-owners',
         {
           method: 'POST',
           headers: {

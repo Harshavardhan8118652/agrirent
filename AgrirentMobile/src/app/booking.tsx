@@ -134,7 +134,7 @@ export default function BookingScreen() {
 
           try {
             const response = await fetch(
-              'http://10.3.13.45:8000/bookings',
+              'http://10.3.17.120:8000/bookings',
               {
                 method: 'POST',
                 headers: {

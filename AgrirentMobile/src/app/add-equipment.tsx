@@ -45,7 +45,7 @@ setLongitude(location.coords.longitude);
 
       const token = await AsyncStorage.getItem('access_token');
       const locationResponse = await fetch(
-  `http://10.3.11.46:8000/users/location?latitude=${location.coords.latitude}&longitude=${location.coords.longitude}`,
+  `http://10.3.17.120:8000/users/location?latitude=${location.coords.latitude}&longitude=${location.coords.longitude}`,
   {
     method: 'PUT',
     headers: {
@@ -65,7 +65,7 @@ if (!locationResponse.ok) {
   return;
 }
       const response = await fetch(
-      'http://10.3.11.46:8000/equipment',
+      'http://10.3.17.120:8000/equipment',
   {
     method: 'POST',
     headers: {

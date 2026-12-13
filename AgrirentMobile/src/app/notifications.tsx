@@ -43,7 +43,7 @@ export default function NotificationsScreen() {
       setUserId(currentUserId);
 
       const response = await fetch(
-  'http://10.3.11.46:8000/notifications',
+  'http://10.3.17.120:8000/notifications',
   {
     headers: {
       Authorization: `Bearer ${token}`,
