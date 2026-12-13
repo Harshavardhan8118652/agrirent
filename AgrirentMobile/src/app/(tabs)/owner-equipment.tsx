@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+
+import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import {
@@ -27,16 +28,36 @@ type Equipment = {
 
 export default function OwnerEquipmentScreen() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
 
+  const router = useRouter();
   const ownerId = 1;
 
   useFocusEffect(
-  useCallback(() => {
-    fetchOwnerEquipment();
-  }, [])
-);
+    useCallback(() => {
+      fetchOwnerEquipment();
+    }, [])
+  );
+
+  const fetchOwnerEquipment = async () => {
+    try {
+      const response = await fetch(
+        `${API_URL}/owner-equipment/${ownerId}`
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setEquipment(data);
+      } else {
+        console.log('Owner equipment error:', data);
+      }
+    } catch (error) {
+      console.log('Error fetching owner equipment:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const deleteEquipment = async (equipmentId: number) => {
     try {
@@ -72,7 +93,7 @@ export default function OwnerEquipmentScreen() {
     }
   };
 
-    const updateAvailability = async (
+  const updateAvailability = async (
     equipmentId: number,
     availability: number
   ) => {
@@ -100,10 +121,7 @@ export default function OwnerEquipmentScreen() {
         );
       }
     } catch (error) {
-      console.log(
-        'Update availability error:',
-        error
-      );
+      console.log('Update availability error:', error);
 
       Alert.alert(
         'Error',
@@ -112,43 +130,8 @@ export default function OwnerEquipmentScreen() {
     }
   };
 
-  const fetchOwnerEquipment = async () => {
-    try {
-      const response = await fetch(
-        `${API_URL}/owner-equipment/${ownerId}`
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setEquipment(data);
-      } else {
-        console.log('Owner equipment error:', data);
-      }
-    } catch (error) {
-      console.log('Error fetching owner equipment:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const renderEquipment = ({ item }: { item: Equipment }) => (
-      < TouchableOpacity
-    style={styles.card}
-    onPress={() =>
-      router.push({
-        pathname: '/edit-equipment',
-        params: {
-          equipment_id: item.equipment_id.toString(),
-          name: item.name,
-          category: item.category,
-          price_per_day: item.price_per_day.toString(),
-        },
-      })
-    }
-  >
-
-
+    <View style={styles.card}>
       <Text style={styles.title}>
         🚜 {item.name}
       </Text>
@@ -189,7 +172,26 @@ export default function OwnerEquipmentScreen() {
           : 'NOT AVAILABLE'}
       </Text>
 
-            <TouchableOpacity
+      <TouchableOpacity
+        style={styles.editButton}
+        onPress={() =>
+          router.push({
+            pathname: '/edit-equipment',
+            params: {
+              equipment_id: item.equipment_id.toString(),
+              name: item.name,
+              category: item.category,
+              price_per_day: item.price_per_day.toString(),
+            },
+          })
+        }
+      >
+        <Text style={styles.editButtonText}>
+          ✏️ Edit Equipment
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
         style={styles.availabilityButton}
         onPress={() =>
           updateAvailability(
@@ -205,7 +207,7 @@ export default function OwnerEquipmentScreen() {
         </Text>
       </TouchableOpacity>
 
-            <TouchableOpacity
+      <TouchableOpacity
         style={styles.deleteButton}
         onPress={() =>
           Alert.alert(
@@ -227,16 +229,17 @@ export default function OwnerEquipmentScreen() {
         }
       >
         <Text style={styles.deleteButtonText}>
-           Delete Equipment
+          Delete Equipment
         </Text>
       </TouchableOpacity>
-        </TouchableOpacity>
+    </View>
   );
 
   if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
+
         <Text style={styles.loadingText}>
           Loading your equipment...
         </Text>
@@ -246,7 +249,9 @@ export default function OwnerEquipmentScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.header}>My Equipment</Text>
+      <Text style={styles.header}>
+        My Equipment
+      </Text>
 
       {equipment.length === 0 ? (
         <View style={styles.center}>
@@ -332,7 +337,21 @@ const styles = StyleSheet.create({
     color: '#666',
   },
 
-    deleteButton: {
+  editButton: {
+    backgroundColor: '#2e7d32',
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 14,
+  },
+
+  editButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+
+  deleteButton: {
     backgroundColor: '#c62828',
     padding: 12,
     borderRadius: 8,
@@ -346,7 +365,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-    availabilityButton: {
+  availabilityButton: {
     backgroundColor: '#1976d2',
     padding: 12,
     borderRadius: 8,

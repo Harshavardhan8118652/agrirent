@@ -1,5 +1,11 @@
 
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 export default function TractorDetailsScreen() {
@@ -11,7 +17,11 @@ export default function TractorDetailsScreen() {
   } = useLocalSearchParams();
 
   return (
-    <View style={styles.container}>
+  <ScrollView
+    style={styles.container}
+    contentContainerStyle={{ paddingBottom: 40 }}
+    showsVerticalScrollIndicator={false}
+  >
       <View style={styles.imageBox}>
         <Text style={styles.emoji}>🚜</Text>
       </View>
@@ -64,7 +74,7 @@ export default function TractorDetailsScreen() {
           📅 Book Now
         </Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 }
 

@@ -46,6 +46,7 @@ const response = await fetch('http://10.3.17.120:8000/login', {
     await AsyncStorage.setItem('login_phone', phone);
     await AsyncStorage.setItem('user_id', String(data.user_id));
     await AsyncStorage.setItem('user_role', data.role);
+    console.log('LOGIN ROLE:', data.role);
 
     Alert.alert(
   'Login Successful',

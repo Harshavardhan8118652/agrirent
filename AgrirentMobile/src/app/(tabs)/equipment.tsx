@@ -1,12 +1,18 @@
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
+
 import {
   View,
   Text,
   StyleSheet,
   FlatList,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 
 import { router } from 'expo-router';
+import OwnerEquipmentScreen from './owner-equipment';
 
 const categories = [
   {
@@ -30,6 +36,31 @@ const categories = [
 ];
 
 export default function EquipmentScreen() {
+  const [role, setRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadRole = async () => {
+      const savedRole = await AsyncStorage.getItem('user_role');
+      console.log('EQUIPMENT TAB ROLE:', savedRole);
+      setRole(savedRole);
+    };
+
+    loadRole();
+  }, []);
+
+  if (role === null) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+        <Text>Loading Equipment...</Text>
+      </View>
+    );
+  }
+
+  if (role === 'owner') {
+    return <OwnerEquipmentScreen />;
+  }
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>
@@ -71,6 +102,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F5F7F5',
     padding: 20,
+  },
+
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
   },
 
   title: {
